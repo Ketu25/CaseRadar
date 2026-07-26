@@ -1,0 +1,9 @@
+aws_region         = "us-east-1"
+project_name       = "uscis-case-tracker"
+notification_email = "you@example.com"
+
+# USCIS format: 3 letters + 10 digits
+receipt_numbers = [
+  "MSC2190000000",
+  "EAC2190000001",
+]
