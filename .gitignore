@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Lambda layer build output
+layers/python/*
+!layers/python/.gitkeep
+layers/layer.zip
+lambda/function.zip
+
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/*.tfvars
+terraform/crash.log
+terraform/crash.*.log
+
+# Environment / secrets
+.env
+.env.local
+
+# OS
+.DS_Store
