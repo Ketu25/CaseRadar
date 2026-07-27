@@ -12,12 +12,12 @@ lambda/function.zip
 
 # Terraform
 terraform/.terraform/
-terraform/.terraform.lock.hcl
 terraform/terraform.tfstate
 terraform/terraform.tfstate.backup
 terraform/*.tfvars
 terraform/crash.log
 terraform/crash.*.log
+terraform/build/
 
 # Environment / secrets
 .env
