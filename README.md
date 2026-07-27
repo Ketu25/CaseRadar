@@ -11,6 +11,30 @@ Manually refreshing the USCIS case status portal is tedious. This project
 polls it on a schedule, diffs the result against the last known state, and
 notifies me only on an actual change — no noise, no manual checking.
 
+## ⚠️ Scraping is blocked — data source needs to change
+
+Verified 2026-07-26: `egov.uscis.gov` is behind a Cloudflare bot challenge and
+returns **403 Forbidden** ("Just a moment...") to any plain HTTP client. This
+affects the entire domain, not just the case-status endpoint, so the
+scrape-the-HTML approach this project was built around **does not work as
+written** and would alarm on every scheduled run.
+
+The supported replacement is the official
+[USCIS Case Status API](https://developer.uscis.gov/api/case-status):
+
+| | Scraping (current code) | Official API |
+| --- | --- | --- |
+| Endpoint | `POST egov.uscis.gov/casestatus/mycasestatus.do` | `GET api-int.uscis.gov/case-status/{receiptNumber}` |
+| Auth | none | OAuth2 client credentials |
+| Response | HTML to parse | JSON (`current_case_status_text_en`, history, form type) |
+| Stability | breaks on any redesign | versioned contract |
+| Access | blocked | sandbox self-serve; production needs a demo with USCIS |
+
+Swapping to the API replaces `fetch_case_status_html()` and
+`parse_case_status()` with an authenticated JSON call and drops the
+`beautifulsoup4` dependency entirely. Everything else — the DynamoDB diff, SNS
+notification, scheduling, IAM, and alarms — is unaffected.
+
 ## Architecture
 
 _To be filled in after Phase 3 (Terraform infrastructure) lands._
@@ -53,6 +77,31 @@ EventBridge Scheduler (3x/day, cron)
 - **Config:** AWS SSM Parameter Store (receipt numbers)
 - **IaC:** Terraform (region: `us-east-1`, local state)
 - **Observability:** CloudWatch Logs (30-day retention) + CloudWatch Alarm on Lambda errors
+
+## Local testing
+
+No AWS account or deployment needed — every AWS call is stubbed.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest tests/ -q
+```
+
+`tests/dry_run.py` runs one real check end-to-end with DynamoDB and SNS
+mocked, printing exactly what *would* be written and emailed:
+
+```sh
+# Parse a saved response — no network at all
+.venv/bin/python tests/dry_run.py --html tests/fixtures/case_received.html
+
+# Preview a change notification by simulating a stored previous status
+.venv/bin/python tests/dry_run.py --html tests/fixtures/case_approved.html \
+    --previous-status "Case Was Received"
+
+# Against live USCIS (currently returns 403 — see the warning above)
+.venv/bin/python tests/dry_run.py MSC2190000000
+```
 
 ## Setup
 

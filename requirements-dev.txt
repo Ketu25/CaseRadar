@@ -1,0 +1,6 @@
+# Local development / test dependencies.
+# Runtime deps for the Lambda layer live in layers/requirements.txt.
+-r layers/requirements.txt
+
+boto3==1.34.144
+pytest==8.2.2
